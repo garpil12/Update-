@@ -37,7 +37,7 @@ from config import (
     OWNER_IDS,
 )
 from loggers import logger
-from main.database import groupdb
+from main.database_sqlite import groupdb
 
 
 class Bot(BaseClient):
