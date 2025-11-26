@@ -12,7 +12,7 @@ from config import (
     UPDATES_CHANNEL,
 )
 from loggers import logger
-from main.database import groupdb
+from main.database_sqlite import groupdb
 
 TEXT_START = """> <b>Hi, {} 👋
 
@@ -154,6 +154,7 @@ async def send_to_owner(client, message):
                 continue
     if photo_user and os.path.exists(photo_user):
         os.remove(photo_user)
+
 
 
 
