@@ -1,4 +1,4 @@
-from main.database import groupdb
+from main.database_sqlite import groupdb
 from main.utilities import notification
 
 __MODULE__ = "Antispam"
@@ -45,3 +45,4 @@ async def antispam_func(client, message):
             return await notification(client, message, proses, success_text, 5)
         else:
             return await notification(client, message, proses, failed_text, 3)
+
