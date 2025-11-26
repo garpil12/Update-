@@ -1,4 +1,4 @@
-from main.database import blockwordsdb, groupdb
+from main.database_sqlite import blockwordsdb, groupdb
 from main.utilities import command_parser, notification
 
 __MODULE__ = "Blockword"
