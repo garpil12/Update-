@@ -13,7 +13,7 @@ from pyrogram.errors import (
 from pyrogram.types import CallbackQuery, Message
 
 from loggers import logger
-from main.database import groupdb
+from main.database_sqlite import groupdb
 from main.utilities import BOT, notification
 
 
@@ -274,3 +274,4 @@ async def view_link_callback(client, callback_query):
         await callback_query.answer(f"Group Link: {group_link}", show_alert=True)
     except Exception as e:
         await callback_query.answer(f"Error fetching link: {str(e)}", show_alert=True)
+
