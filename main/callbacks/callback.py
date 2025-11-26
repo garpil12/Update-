@@ -13,7 +13,7 @@ from pyrogram.types import CallbackQuery, InlineKeyboardButton, Message
 from config import BANNER_IMG_URL, OWNER_USERNAME, SUPPORT_GROUP, UPDATES_CHANNEL
 from loggers import logger
 from main.commands.livechat import livechat_func
-from main.database import groupdb
+from main.database_sqlite import groupdb
 from main.utilities import BOT
 
 MODULES_PER_PAGE = 4
