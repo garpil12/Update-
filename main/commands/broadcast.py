@@ -5,7 +5,7 @@ from pyrogram.errors import PeerIdInvalid
 
 from config import BROADCAST_STATUS
 from loggers import logger
-from main.database import groupdb
+from main.database_sqlite import groupdb
 
 
 @dataclass
