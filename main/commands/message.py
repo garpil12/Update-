@@ -3,7 +3,7 @@ import re
 from pyrogram import enums
 
 from main import bot
-from main.database import blockwordsdb, groupdb, userdb
+from main.database_sqlite import blockwordsdb, groupdb, userdb
 from main.utilities import (
     AdvancedSimilarityChecker,
     SpamDetector,
