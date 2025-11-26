@@ -1,4 +1,4 @@
-from main.database import groupdb, userdb
+from main.database_sqlite import groupdb, userdb
 from main.utilities import notification
 
 __MODULE__ = "Whiteuser"
