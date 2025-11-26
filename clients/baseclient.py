@@ -40,7 +40,7 @@ from pyrogram.raw.functions import Ping
 
 from config import APP_VERSION, BOT_ID, EFFECT_IDS
 from loggers import logger
-from main.database import groupdb
+from main.database_sqlite import groupdb
 
 
 class BaseClient(Client):
@@ -1755,3 +1755,4 @@ class BaseClient(Client):
         cmd, var = args[0], " ".join(args[0:])
 
         return cmd, var
+
