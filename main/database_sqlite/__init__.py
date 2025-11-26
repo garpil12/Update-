@@ -1,8 +1,8 @@
 from pathlib import Path
 from .sqlite_base import SQLiteDB
-from .database_sqlite.users import UsersDB
-from .database_sqlite.groups import GroupsDB
-from .database_sqlite.blockwords import BlockwordsDB
+from .users import UsersDB
+from .groups import GroupsDB
+from .blockwords import BlockwordsDB
 import os
 
 data_dir = Path(__file__).parent.parent / "data"
@@ -15,4 +15,5 @@ _db = SQLiteDB(sqlite_path)
 userdb = UsersDB(_db)
 groupdb = GroupsDB(_db)
 blockwordsdb = BlockwordsDB(_db)
+
 
