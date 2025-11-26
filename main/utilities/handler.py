@@ -5,7 +5,7 @@ from pyrogram.errors import FloodPremiumWait, FloodWait
 
 from config import OWNER_IDS
 from main import bot
-from main.database import groupdb, userdb
+from main.database_sqlite import groupdb, userdb
 
 
 class BOT:
@@ -164,3 +164,4 @@ class BOT:
                 return await func(client, message)
 
         return function
+
