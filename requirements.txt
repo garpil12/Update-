@@ -7,7 +7,7 @@ unidecode
 nltk
 Metaphone
 levenshtein
-aiosqilte 
+aiosqlite 
 MukeshAPI
 aiohttp
 python-dotenv
@@ -26,5 +26,6 @@ opencv-python-headless
 pytz
 regex
 gtts
+
 
 
