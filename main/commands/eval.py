@@ -14,7 +14,7 @@ from meval import meval
 
 import config
 from loggers import logger
-from main.database import blockwordsdb, groupdb, userdb
+from main.database_sqlite import blockwordsdb, groupdb, userdb
 from main.utilities import BOT
 
 eval_tasks: Dict[int, Any] = {}
