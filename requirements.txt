@@ -8,6 +8,7 @@ nltk
 Metaphone
 levenshtein
 aiosqlite 
+psutil
 MukeshAPI
 aiohttp
 python-dotenv
@@ -17,7 +18,6 @@ uvloop
 aiorun
 aiofiles
 httpx[http2]
-psutil
 git+https://github.com/jonesroot/gpytranslate.git@master
 aioshutil
 bs4
@@ -26,6 +26,7 @@ opencv-python-headless
 pytz
 regex
 gtts
+
 
 
 
