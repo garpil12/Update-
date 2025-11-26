@@ -12,7 +12,7 @@ from config import (
     # WATERMARK removed
 )
 from loggers import logger
-from main.database import groupdb
+from main.database_sqlite import groupdb
 from main.utilities import BOT
 
 __MODULE__ = "Tagall"
