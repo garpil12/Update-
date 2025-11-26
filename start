@@ -1,0 +1,124 @@
+#!/bin/bash
+set -euo pipefail
+
+# ===============[ CONFIGURATION ]===============
+APP_NAME="LuciferHEx"
+OWNER="© 2025 LuciferHEx — All Rights Reserved"
+COLOR_RESET="\e[0m"
+COLOR_BORDER="\e[38;5;201m"
+COLOR_INFO="\e[38;5;111m"
+COLOR_WARN="\e[38;5;220m"
+COLOR_ERR="\e[38;5;196m"
+PROCESS_PID=".process.pid"
+
+# ===============[ FUNCTION ]===============
+supports_color() {
+    [[ -t 1 ]] && [[ "$TERM" =~ (xterm|screen|tmux|linux|rxvt) ]]
+}
+
+terminal_width() {
+    tput cols 2>/dev/null || echo 80
+}
+
+draw_border() {
+    local term_width border_text padding left_pad right_pad border_line
+    term_width=$(terminal_width)
+    border_text="$APP_NAME"
+
+    if (( term_width < ${#border_text} + 4 )); then
+        border_text=""
+    fi
+
+    local total_padding=$((term_width - 2 - ${#border_text}))
+    left_pad=$((total_padding / 2))
+    right_pad=$((total_padding - left_pad))
+
+    if supports_color; then
+        printf "${COLOR_BORDER}╔"
+        printf '═%.0s' $(seq 1 $((term_width - 2)))
+        printf "╗${COLOR_RESET}\n"
+
+        printf "${COLOR_BORDER}║"
+        printf '%*s' "$left_pad" ""
+        printf "%s" "$border_text"
+        printf '%*s' "$right_pad" ""
+        printf "║${COLOR_RESET}\n"
+
+        printf "${COLOR_BORDER}╚"
+        printf '═%.0s' $(seq 1 $((term_width - 2)))
+        printf "╝${COLOR_RESET}\n"
+    else
+        printf "+"
+        printf -- '-%.0s' $(seq 1 $((term_width - 2)))
+        printf "+\n"
+
+        printf "|"
+        printf '%*s' "$left_pad" ""
+        printf "%s" "$border_text"
+        printf '%*s' "$right_pad" ""
+        printf "|\n"
+
+        printf "+"
+        printf -- '-%.0s' $(seq 1 $((term_width - 2)))
+        printf "+\n"
+    fi
+
+    printf "%b%s%b\n\n" "$COLOR_INFO" "$OWNER" "$COLOR_RESET"
+}
+
+log() {
+    local type="$1"; shift
+    local msg="$*"
+    case "$type" in
+        info) echo -e "${COLOR_INFO}[INFO]${COLOR_RESET} $msg" ;;
+        warn) echo -e "${COLOR_WARN}[WARN]${COLOR_RESET} $msg" ;;
+        err)  echo -e "${COLOR_ERR}[ERROR]${COLOR_RESET} $msg" ;;
+        *)    echo "$msg" ;;
+    esac
+}
+
+check_running_process() {
+    if [ -f "$PROCESS_PID" ]; then
+        local existing_pid
+        existing_pid=$(cat "$PROCESS_PID")
+
+        if ps -p "$existing_pid" > /dev/null 2>&1; then
+            local cmd_name
+            cmd_name=$(ps -p "$existing_pid" -o comm=)
+
+            log info "Another instance is already running (PID: $existing_pid, Command: $cmd_name). Reusing it."
+
+            return 0
+        else
+            log warn "Stale PID file found. Removing..."
+            rm -f "$PROCESS_PID"
+        fi
+    fi
+}
+
+# ===============[ MAIN ]===============
+clear && clear
+draw_border
+
+if [ "${SKIP_PULL:-false}" != "true" ] && [ -d ".git" ]; then
+    log info "Updating source code..."
+    if ! git diff --quiet || ! git diff --cached --quiet; then
+        log warn "Unstaged changes detected. Stashing changes..."
+        git stash --include-untracked
+    fi
+    if git pull --rebase -f; then
+        log info "Source code updated."
+    else
+        log err "Git pull failed. Skipping update."
+    fi
+fi
+
+check_running_process || exit 0
+
+log info "Starting main program..."
+
+python -m main &
+echo $! > "$PROCESS_PID"
+log info "Process started with PID: $(cat "$PROCESS_PID")"
+
+wait

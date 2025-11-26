@@ -1,0 +1,271 @@
+"""
+main/plugins/repeat.py
+
+Auto-repeat (auto-post) feature for Telegram groups.
+
+Commands (via /repeat):
+  /repeat on <seconds> <message...>   - enable repeating
+  /repeat off                         - disable repeating
+  /repeat status                      - show current status
+
+Assumptions about `groupdb` (adapt if names differ):
+  - await groupdb.get_group(chat_id) -> truthy if group exists
+  - await groupdb.add_free(chat_id) -> create default entry for free groups
+  - await groupdb.set_repeat(chat_id, enabled, interval, text) -> store repeat config
+  - await groupdb.get_repeat(chat_id) -> returns dict {"enabled": bool, "interval": int, "text": str} or None
+  - await groupdb.get_all_groups() -> optional, returns iterable of chat_ids or dicts
+
+Relies on existing utilities:
+  - command_parser(message) -> returns command args string
+  - notification(client, source_message, reply_to_message, text, prefix=...)
+
+Usage notes:
+  - This implementation keeps in-memory asyncio.Tasks. Call `resume_all_repeats_on_startup(client)`
+    at your bot startup routine to resume repeats saved in DB.
+  - If the bot restarts, in-memory tasks are lost unless resumed from DB.
+
+"""
+
+import asyncio
+from typing import Dict, Optional
+
+from pyrogram.types import Message
+
+from main.database import groupdb
+from main.utilities import command_parser
+from main.utilities import notification
+
+
+# In-memory registry of running background tasks: { chat_id: asyncio.Task }
+_ACTIVE_REPEAT_TASKS: Dict[int, asyncio.Task] = {}
+
+
+async def _is_admin(client, chat_id: int, user_id: int) -> bool:
+    """Return True if user_id is an admin/creator in chat_id. Swallows errors and returns False."""
+    try:
+        member = await client.get_chat_member(chat_id, user_id)
+        return getattr(member, "status", "") in ("administrator", "creator")
+    except Exception:
+        return False
+
+
+async def _send_safe(client, chat_id: int, text: str):
+    """Send a message but ignore common send-time exceptions so the repeater keeps running."""
+    try:
+        await client.send_message(chat_id, text)
+    except Exception:
+        # we intentionally swallow exceptions (chat kicked bot, bot banned, flood, etc.)
+        return
+
+
+async def _repeater_loop(client, chat_id: int, default_interval: int, default_text: str):
+    """
+    Background loop that checks DB each cycle and sends configured message.
+    The loop stops when DB reports enabled=False or when the task is cancelled.
+    """
+    try:
+        while True:
+            cfg = await groupdb.get_repeat(chat_id)
+            if not cfg or not cfg.get("enabled"):
+                break
+
+            interval = cfg.get("interval") or default_interval
+            text = cfg.get("text") or default_text
+
+            # try to send; don't let one failure kill the loop
+            await _send_safe(client, chat_id, text)
+
+            # ensure interval is a sane int >= 1
+            try:
+                interval_sleep = max(1, int(interval))
+            except Exception:
+                interval_sleep = max(1, int(default_interval or 30))
+
+            await asyncio.sleep(interval_sleep)
+
+    except asyncio.CancelledError:
+        # graceful cancel
+        return
+    finally:
+        # cleanup registry
+        _ACTIVE_REPEAT_TASKS.pop(chat_id, None)
+
+
+async def _ensure_task(client, chat_id: int):
+    """Start a background repeater if DB indicates enabled and no in-memory task exists."""
+    cfg = await groupdb.get_repeat(chat_id)
+    if not cfg or not cfg.get("enabled"):
+        return
+
+    if chat_id in _ACTIVE_REPEAT_TASKS:
+        # already running
+        return
+
+    task = asyncio.create_task(_repeater_loop(client, chat_id, cfg.get("interval", 30), cfg.get("text", "")))
+    _ACTIVE_REPEAT_TASKS[chat_id] = task
+
+
+async def _stop_task(chat_id: int):
+    """Cancel and await an in-memory task if present."""
+    task = _ACTIVE_REPEAT_TASKS.pop(chat_id, None)
+    if not task:
+        return
+
+    if not task.done():
+        task.cancel()
+        try:
+            await task
+        except Exception:
+            # ignore cancellation exceptions
+            pass
+
+
+async def resume_all_repeats_on_startup(client):
+    """
+    Resume repeaters from DB. Call this once during your bot startup.
+
+    Notes on expected return from groupdb.get_all_groups():
+      - If it returns a list of chat_ids -> code uses them directly.
+      - If it returns a list of dicts -> tries to extract 'chat_id' key.
+    """
+    groups = await groupdb.get_all_groups() or []
+    for g in groups:
+        try:
+            chat_id = g.get("chat_id") if isinstance(g, dict) else g
+            await _ensure_task(client, int(chat_id))
+        except Exception:
+            # ignore per-group errors (bad entry in DB etc.)
+            pass
+
+
+async def repeat_func(client, message: Message):
+    """
+    Main handler for /repeat commands.
+
+    Supported subcommands (args parsed via command_parser):
+      on <seconds> <message...>
+      off
+      status
+    """
+    chat = message.chat
+    chat_id = chat.id
+    user_id = message.from_user.id
+    chat_title = getattr(chat, "title", "this group")
+
+    # ensure group exists in DB
+    if not await groupdb.get_group(chat_id):
+        await groupdb.add_free(chat_id)
+
+    # explicit permission check (handler likely also has BOT.ADMIN decorator)
+    if not await _is_admin(client, chat_id, user_id):
+        return await notification(
+            client,
+            message,
+            message,
+            "❌ Only group admins can change repeat settings.",
+            prefix="Permission Denied",
+        )
+
+    raw = (command_parser(message) or "").strip()
+    parts = raw.split(maxsplit=2)
+
+    if not parts or not parts[0]:
+        return await notification(
+            client,
+            message,
+            message,
+            "⚠️ Use: /repeat on <seconds> <message...>  or  /repeat off  or  /repeat status",
+            prefix="❕ Info",
+        )
+
+    cmd = parts[0].lower()
+
+    if cmd == "on":
+        if len(parts) < 3:
+            return await notification(
+                client,
+                message,
+                message,
+                "⚠️ Invalid format. Use: <b>/repeat on &lt;seconds&gt; &lt;message...&gt;</b>",
+                prefix="❕ Info",
+            )
+
+        # validate interval
+        try:
+            interval = int(parts[1])
+            if interval < 5:
+                return await notification(
+                    client,
+                    message,
+                    message,
+                    "⚠️ Interval too short. Use at least 5 seconds.",
+                    prefix="❕ Info",
+                )
+        except Exception:
+            return await notification(
+                client,
+                message,
+                message,
+                "⚠️ Interval must be an integer number of seconds.",
+                prefix="❕ Info",
+            )
+
+        text = parts[2].strip()
+
+        # persist to DB
+        await groupdb.set_repeat(chat_id, True, interval, text)
+
+        # ensure background task started
+        await _ensure_task(client, chat_id)
+
+        return await notification(
+            client,
+            message,
+            message,
+            f"✅ Repeat enabled every <b>{interval}</b> seconds for <b>{chat_title}</b>.\n\nMessage:\n{text}",
+            prefix="🔧 Updated",
+        )
+
+    if cmd == "off":
+        # persist change and stop task
+        await groupdb.set_repeat(chat_id, False, None, None)
+        await _stop_task(chat_id)
+        return await notification(
+            client,
+            message,
+            message,
+            f"✅ Repeat disabled for <b>{chat_title}</b>.",
+            prefix="🔧 Updated",
+        )
+
+    if cmd == "status":
+        cfg = await groupdb.get_repeat(chat_id) or {}
+        enabled = cfg.get("enabled", False)
+        interval = cfg.get("interval")
+        text = cfg.get("text")
+
+        if not enabled:
+            return await notification(
+                client,
+                message,
+                message,
+                f"ℹ️ Repeat is currently <b>disabled</b> for <b>{chat_title}</b>.",
+                prefix="ℹ️ Info",
+            )
+
+        return await notification(
+            client,
+            message,
+            message,
+            f"ℹ️ Repeat is <b>enabled</b> every <b>{interval}</b> seconds for <b>{chat_title}</b>.\n\nMessage:\n{text}",
+            prefix="ℹ️ Info",
+        )
+
+    # unknown subcommand
+    return await notification(
+        client,
+        message,
+        message,
+        "⚠️ Unknown command. Use <b>on</b>, <b>off</b>, or <b>status</b>.",
+        prefix="❕ Info",
+    )
