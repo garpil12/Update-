@@ -22,11 +22,16 @@ class BlockwordsDB:
     async def get_chat(self, chat_id: Union[int, str]) -> Optional[dict]:
         await self._ensure_table()
         conn = await self.db.connect()
-        cur = await conn.execute("SELECT blockwords, user_whitelist FROM blockwords WHERE chat_id = ?", (str(chat_id),))
+        cur = await conn.execute(
+            "SELECT blockwords, user_whitelist FROM blockwords WHERE chat_id = ?",
+            (str(chat_id),),
+        )
         row = await cur.fetchone()
         await cur.close()
+
         if not row:
             return None
+
         return {
             "chat_id": str(chat_id),
             "blockwords": json.loads(row[0]) if row[0] else [],
@@ -42,7 +47,10 @@ class BlockwordsDB:
             return False
         bw.append(w)
         conn = await self.db.connect()
-        await conn.execute("INSERT OR REPLACE INTO blockwords (chat_id, blockwords, user_whitelist) VALUES (?,?,?)", (str(chat_id), json.dumps(bw), json.dumps(data.get("user_whitelist",[]))))
+        await conn.execute(
+            "INSERT OR REPLACE INTO blockwords (chat_id, blockwords, user_whitelist) VALUES (?, ?, ?)",
+            (str(chat_id), json.dumps(bw), json.dumps(data.get("user_whitelist", []))),
+        )
         await conn.commit()
         return True
 
@@ -57,7 +65,10 @@ class BlockwordsDB:
             return False
         bw.remove(w)
         conn = await self.db.connect()
-        await conn.execute("UPDATE blockwords SET blockwords = ? WHERE chat_id = ?", (json.dumps(bw), str(chat_id)))
+        await conn.execute(
+            "UPDATE blockwords SET blockwords = ? WHERE chat_id = ?",
+            (json.dumps(bw), str(chat_id)),
+        )
         await conn.commit()
         return True
 
@@ -72,6 +83,9 @@ class BlockwordsDB:
     async def clear_blockwords(self, chat_id: Union[int, str]) -> bool:
         await self._ensure_table()
         conn = await self.db.connect()
-        await conn.execute("INSERT OR REPLACE INTO blockwords (chat_id, blockwords, user_whitelist) VALUES (?,?,?)", (str(chat_id), json.dumps([]), json.dumps([])))
+        await conn.execute(
+            "INSERT OR REPLACE INTO blockwords (chat_id, blockwords, user_whitelist) VALUES (?, ?, ?)",
+            (str(chat_id), json.dumps([]), json.dumps([])),
+        )
         await conn.commit()
         return True
