@@ -1,6 +1,6 @@
 from pyrogram.errors import PeerIdInvalid, UserNotParticipant
 
-from main.database import groupdb
+from main.database_sqlite import groupdb
 from main.utilities import command_parser, notification
 
 
