@@ -1,125 +1,97 @@
 from typing import List, Optional, Union
-
-from motor.motor_asyncio import AsyncIOMotorCollection
-from pymongo.results import DeleteResult, InsertOneResult, UpdateResult
-
+import json
+from .sqlite_base import SQLiteDB
 
 class UsersDB:
-    def __init__(self, db):
-        self.collection: AsyncIOMotorCollection = db["users"]
+    def __init__(self, db: SQLiteDB):
+        self.db = db
+
+    async def _ensure_table(self):
+        conn = await self.db.connect()
+        await conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS users (
+                chat_id TEXT PRIMARY KEY,
+                served INTEGER DEFAULT 0,
+                pro_until TEXT,
+                user_whitelist TEXT
+            )
+            """
+        )
+        await conn.commit()
 
     async def get_user(self, chat_id: Union[int, str]) -> Optional[dict]:
-        return await self.collection.find_one({"chat_id": str(chat_id)})
+        await self._ensure_table()
+        conn = await self.db.connect()
+        cur = await conn.execute("SELECT chat_id, served, pro_until, user_whitelist FROM users WHERE chat_id = ?", (str(chat_id),))
+        row = await cur.fetchone()
+        await cur.close()
+        if not row:
+            return None
+        return {
+            "chat_id": row[0],
+            "served": bool(row[1]),
+            "pro_until": row[2],
+            "user_whitelist": json.loads(row[3]) if row[3] else []
+        }
 
     async def create_user(self, chat_id: Union[int, str], served: bool = False) -> bool:
-        chat_id = str(chat_id)
+        await self._ensure_table()
         if await self.get_user(chat_id):
             return False
-        result: InsertOneResult = await self.collection.insert_one(
-            {
-                "chat_id": chat_id,
-                "served": served,
-                "user_blacklist": [],
-                "user_whitelist": [],
-            }
-        )
-        return result.inserted_id is not None
+        conn = await self.db.connect()
+        await conn.execute("INSERT INTO users (chat_id, served, user_whitelist) VALUES (?,?,?)", (str(chat_id), int(served), json.dumps([])))
+        await conn.commit()
+        return True
 
-    async def remove_user(self, chat_id: Union[int, str]) -> bool:
-        result: DeleteResult = await self.collection.delete_one(
-            {"chat_id": str(chat_id)}
-        )
-        return result.deleted_count > 0
+    async def set_pro_until(self, chat_id: Union[int, str], until: str) -> bool:
+        await self._ensure_table()
+        conn = await self.db.connect()
+        await conn.execute("UPDATE users SET pro_until = ? WHERE chat_id = ?", (until, str(chat_id)))
+        await conn.commit()
+        return True
 
-    async def add_served_user(self, chat_id: Union[int, str]) -> bool:
-        chat_id = str(chat_id)
-        result: UpdateResult = await self.collection.update_one(
-            {"chat_id": chat_id},
-            {"$set": {"served": True}},
-            upsert=True,
-        )
-        return result.modified_count > 0 or result.upserted_id is not None
+    async def add_to_whitelist(self, chat_id: Union[int, str], user_id: Union[int, str]) -> bool:
+        await self._ensure_table()
+        data = await self.get_user(chat_id)
+        if not data:
+            await self.create_user(chat_id)
+            data = await self.get_user(chat_id)
+        wl = data.get("user_whitelist", [])
+        sid = str(user_id)
+        if sid in wl:
+            return False
+        wl.append(sid)
+        conn = await self.db.connect()
+        await conn.execute("UPDATE users SET user_whitelist = ? WHERE chat_id = ?", (json.dumps(wl), str(chat_id)))
+        await conn.commit()
+        return True
 
-    async def remove_served_user(self, chat_id: Union[int, str]) -> bool:
-        chat_id = str(chat_id)
-        result: UpdateResult = await self.collection.update_one(
-            {"chat_id": chat_id}, {"$unset": {"served": ""}}
-        )
-        return result.modified_count > 0
-
-    async def get_list_served_users(self) -> List[str]:
-        cursor = self.collection.find({"served": True})
-        users = await cursor.to_list(length=None)
-        return [str(user["chat_id"]) for user in users]
-
-    async def add_to_blacklist(
-        self, chat_id: Union[int, str], user_id: Union[int, str]
-    ) -> bool:
-        chat_id, user_id = str(chat_id), str(user_id)
-        result: UpdateResult = await self.collection.update_one(
-            {"chat_id": chat_id},
-            {"$addToSet": {"user_blacklist": user_id}},
-            upsert=True,
-        )
-        return result.modified_count > 0 or result.upserted_id is not None
-
-    async def remove_from_blacklist(
-        self, chat_id: Union[int, str], user_id: Union[int, str]
-    ) -> bool:
-        chat_id, user_id = str(chat_id), str(user_id)
-        result: UpdateResult = await self.collection.update_one(
-            {"chat_id": chat_id},
-            {"$pull": {"user_blacklist": user_id}},
-        )
-        return result.modified_count > 0
-
-    async def get_blacklist(self, chat_id: Union[int, str]) -> List[str]:
-        data = await self.get_user(str(chat_id))
-        return data.get("user_blacklist", []) if data else []
-
-    async def is_blacklisted(
-        self, chat_id: Union[int, str], user_id: Union[int, str]
-    ) -> bool:
-        return str(user_id) in await self.get_blacklist(chat_id)
-
-    async def clear_blacklist(self, chat_id: Union[int, str]) -> bool:
-        result: UpdateResult = await self.collection.update_one(
-            {"chat_id": str(chat_id)}, {"$set": {"user_blacklist": []}}
-        )
-        return result.modified_count > 0
-
-    async def add_to_whitelist(
-        self, chat_id: Union[int, str], user_id: Union[int, str]
-    ) -> bool:
-        chat_id, user_id = str(chat_id), str(user_id)
-        result: UpdateResult = await self.collection.update_one(
-            {"chat_id": chat_id},
-            {"$addToSet": {"user_whitelist": user_id}},
-            upsert=True,
-        )
-        return result.modified_count > 0 or result.upserted_id is not None
-
-    async def remove_from_whitelist(
-        self, chat_id: Union[int, str], user_id: Union[int, str]
-    ) -> bool:
-        chat_id, user_id = str(chat_id), str(user_id)
-        result: UpdateResult = await self.collection.update_one(
-            {"chat_id": chat_id},
-            {"$pull": {"user_whitelist": user_id}},
-        )
-        return result.modified_count > 0
+    async def remove_from_whitelist(self, chat_id: Union[int, str], user_id: Union[int, str]) -> bool:
+        await self._ensure_table()
+        data = await self.get_user(chat_id)
+        if not data:
+            return False
+        wl = data.get("user_whitelist", [])
+        sid = str(user_id)
+        if sid not in wl:
+            return False
+        wl.remove(sid)
+        conn = await self.db.connect()
+        await conn.execute("UPDATE users SET user_whitelist = ? WHERE chat_id = ?", (json.dumps(wl), str(chat_id)))
+        await conn.commit()
+        return True
 
     async def get_whitelist(self, chat_id: Union[int, str]) -> List[str]:
-        data = await self.get_user(str(chat_id))
+        data = await self.get_user(chat_id)
         return data.get("user_whitelist", []) if data else []
 
-    async def is_whitelisted(
-        self, chat_id: Union[int, str], user_id: Union[int, str]
-    ) -> bool:
+    async def is_whitelisted(self, chat_id: Union[int, str], user_id: Union[int, str]) -> bool:
         return str(user_id) in await self.get_whitelist(chat_id)
 
     async def clear_whitelist(self, chat_id: Union[int, str]) -> bool:
-        result: UpdateResult = await self.collection.update_one(
-            {"chat_id": str(chat_id)}, {"$set": {"user_whitelist": []}}
-        )
-        return result.modified_count > 0
+        await self._ensure_table()
+        conn = await self.db.connect()
+        await conn.execute("UPDATE users SET user_whitelist = ? WHERE chat_id = ?", (json.dumps([]), str(chat_id)))
+        await conn.commit()
+        return True
