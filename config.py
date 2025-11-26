@@ -45,10 +45,6 @@ OWNER_IDS = [
     ).split() 
 ] 
  
-DATABASE_URL = os.environ.get( 
-    "DATABASE_URL", "mongodb+srv://vipstream:Malik10_@cluster0.prmhpyh.mongodb.net/?appName=Cluster0", 
-) 
- 
  
 class CBOT: 
     API_ID = int(os.getenv("API_ID", "26884118")) 
@@ -72,11 +68,6 @@ class COWNER:
     ] 
  
  
-class CDATABASE: 
-    DATABASE_URL = os.getenv( 
-        "DATABASE_URL", 
-        "mongodb+srv://vipstream:Malik10_@cluster0.prmhpyh.mongodb.net/?appName=Cluster0", 
-    )
 
 
 
