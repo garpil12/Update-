@@ -3,12 +3,11 @@ navygram
 TgCrypto-pyrofork
 pykeyboard
 fastapi
-motor
 unidecode
 nltk
 Metaphone
 levenshtein
-pymongo
+aiosqilte 
 MukeshAPI
 aiohttp
 python-dotenv
@@ -27,4 +26,5 @@ opencv-python-headless
 pytz
 regex
 gtts
+
 
