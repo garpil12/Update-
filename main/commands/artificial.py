@@ -2,7 +2,7 @@ import re
 
 from MukeshAPI import api
 
-from main.database import groupdb
+from main.database_sqlite import groupdb
 from main.utilities import command_parser, notification
 
 __MODULE__ = "AI"
