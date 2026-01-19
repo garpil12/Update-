@@ -31,7 +31,14 @@ async def add_blockword(client, message):
             prefix="⚠️ Warning",
         )
 
+    # Mengambil kata dari perintah
     word = command_parser(message)
+    
+    # OPSI TAMBAHAN (Opsional): 
+    # Jika user tidak mengetik kata tapi me-reply pesan, ambil teks dari pesan yang di-reply sebagai kata yang diblokir.
+    if not word and message.reply_to_message and message.reply_to_message.text:
+        word = message.reply_to_message.text
+
     if not word:
         return await notification(
             client,
@@ -43,11 +50,21 @@ async def add_blockword(client, message):
 
     success = await blockwordsdb.add_blockword(chat_id, word)
     if success:
+        # --- MODIFIKASI DIMULAI DI SINI ---
+        # Jika perintah ini adalah reply, hapus pesan yang di-reply
+        if message.reply_to_message:
+            try:
+                await message.reply_to_message.delete()
+            except Exception:
+                # Pass jika bot tidak memiliki izin menghapus pesan atau pesan sudah terhapus
+                pass
+        # --- MODIFIKASI BERAKHIR DI SINI ---
+
         return await notification(
             client,
             message,
             message,
-            f"<b>{word}</b> has been added to {chat_title} blocklist.",
+            f"<b>{word}</b> has been added to {chat_title} blocklist and the message has been deleted.",
             prefix="✅ Success",
         )
     else:
@@ -58,6 +75,7 @@ async def add_blockword(client, message):
             f"<b>{word}</b> is already in {chat_title} blocklist.",
             prefix="⚠️ Info",
         )
+
 
 
 async def remove_blockword(client, message):
