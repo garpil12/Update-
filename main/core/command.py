@@ -183,7 +183,7 @@ async def list_customer_handler(client, message):
 
 
 # Block Word Commands
-@BOT.COMMAND("blockword")
+@BOT.COMMAND("bl)
 @BOT.ONLY_GROUP
 @BOT.ADMIN
 @error_handler
@@ -191,7 +191,7 @@ async def blockword_handler(client, message):
     return await add_blockword(client, message)
 
 
-@BOT.COMMAND("unblockword")
+@BOT.COMMAND("unbl")
 @BOT.ONLY_GROUP
 @BOT.ADMIN
 @error_handler
@@ -259,6 +259,7 @@ async def private_message_handler(client, message):
 @error_handler
 async def group_message_handler(client, message):
     return await message_func(client, message)
+
 
 
 
