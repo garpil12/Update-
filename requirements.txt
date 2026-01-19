@@ -14,7 +14,6 @@ aiohttp
 python-dotenv
 user-agent
 content-types
-uvloop
 aiorun
 aiofiles
 httpx[http2]
@@ -26,6 +25,7 @@ opencv-python-headless
 pytz
 regex
 gtts
+
 
 
 
