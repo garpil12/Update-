@@ -20,23 +20,23 @@ EFFECT_IDS = {
     "POOP": 5046589136895476101, 
 } 
  
-API_ID = int(os.environ.get("API_ID", 26884118)) 
-API_HASH = os.environ.get("API_HASH", "e1bf7bff9947a8009e69080b82a666eb") 
+API_ID = int(os.environ.get("API_ID", )) 
+API_HASH = os.environ.get("API_HASH", "l") 
 BOT_TOKEN = os.environ.get( 
-    "BOT_TOKEN", "8268464208:AAFp6hC_v3L4XavhV4-LfwVgrwA66Xq_bf0" 
+    "BOT_TOKEN", "" 
 ) 
 BOT_ID = BOT_TOKEN.split(":")[0] 
 BOT_NAME = os.getenv("BOT_NAME", "Bot tester") 
 APP_VERSION = os.getenv("APP_VERSION", "v11.13.0-dev") 
 LOG_FILE_NAME = os.environ.get("LOG_FILE_NAME", "ankes") 
-LOG_GROUP_ID = int(os.environ.get("LOG_GROUP_ID", -1002860355900)) 
-BANNER_IMG_URL = os.environ.get("BANNER_IMG_URL", "https://ibb.co.com/LdpH6L5Y") 
-GEMINI_API = os.environ.get("GEMINI_API", "AQ.Ab8RN6KSqKNzLR-LuqTQJ3wswcSGQaEUwNIZ3jpNuc4M1FAokw") 
-SUPPORT_GROUP = os.environ.get("SUPPORT_GROUP", "ytmusicclub") 
+LOG_GROUP_ID = int(os.environ.get("LOG_GROUP_ID", -)) 
+BANNER_IMG_URL = os.environ.get("BANNER_IMG_URL", "") 
+GEMINI_API = os.environ.get("GEMINI_API", "AQ.Ab8RN6KSqKNzLR-") 
+SUPPORT_GROUP = os.environ.get("SUPPORT_GROUP", "") 
 UPDATES_CHANNEL = os.environ.get("UPDATES_CHANNEL", "elzstore_id") 
-OWNER_USERNAME = os.environ.get("OWNER_USERNAME", "bukan_founder") 
-OWNER_ID = int(os.environ.get("OWNER_ID", 5734902794)) 
-WATERMARK = "\n\n•𝙋𝙤𝙬𝙚𝙧𝙚𝙙 𝘽𝙮 @elzstore_id"
+OWNER_USERNAME = os.environ.get("OWNER_USERNAME", "") 
+OWNER_ID = int(os.environ.get("OWNER_ID", )) 
+WATERMARK = "\n\n•𝙋𝙤𝙬𝙚𝙧𝙚𝙙 𝘽𝙮 "
 
 OWNER_IDS = [ 
     int(x) 
@@ -48,23 +48,20 @@ OWNER_IDS = [
  
 class CBOT: 
     API_ID = int(os.getenv("API_ID", "26884118")) 
-    API_HASH = os.getenv("API_HASH", "e1bf7bff9947a8009e69080b82a666eb") 
-    BOT_TOKEN = os.getenv("BOT_TOKEN", "8441655379:AAHH4ueAGCz9DJ2yTjy8AGgBpU7dGD-3zhk") 
+    API_HASH = os.getenv("API_HASH", "") 
+    BOT_TOKEN = os.getenv("BOT_TOKEN", "8441655379:-3zhk") 
     BOT_NAME = os.getenv("BOT_NAME", "Bot tester") 
     LOG_FILE_NAME = "ankes" 
-    LOG_GROUP_ID = -1002860355900
+    LOG_GROUP_ID = -
     BANNER_IMG_URL = "https://ibb.co.com/LdpH6L5Y" 
-    GEMINI_API = os.getenv("GEMINI_API", "AQ.Ab8RN6KSqKNzLR-LuqTQJ3wswcSGQaEUwNIZ3jpNuc4M1FAokw") 
-    SUPPORT_GROUP = "ytmusicclub" 
-    UPDATES_CHANNEL = "elzstore_id" 
+    GEMINI_API = os.getenv("GEMINI_API", "AQ.Ab8RN6KSqKNzLR-") 
+    SUPPORT_GROUP = "" 
+    UPDATES_CHANNEL = "" 
  
  
 class COWNER: 
-    OWNER_USERNAME = "bukan_founder" 
+    OWNER_USERNAME = "" 
     OWNER_ID = [ 
-        5918905984, 
-        5734902794, 
-        5063590108,
     ] 
  
  
