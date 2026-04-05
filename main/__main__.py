@@ -98,6 +98,40 @@ async def load_module(module):
         logger(__name__).error(f"Failed to load module {module}: {str(e)}")
 
 
+async def load_plugins():
+    modules = load_modules()
+    load_tasks = []
+    for module in modules:
+        load_tasks.append(asyncio.create_task(load_module(module)))
+    await asyncio.gather(*load_tasks)
+    text = await bot.cek_host()
+    text += f"><b> 🤖 @{bot.me.username} Activated!</b>"
+    buttons = InlineKeyboardMarkup(
+        [
+            [
+                InlineKeyboardButton("🚀 Update", callback_data="gitpull"),
+                InlineKeyboardButton("🔃 Restart", callback_data="restart"),
+            ],
+            [InlineKeyboardButton("🗑️ Close", callback_data="CB_CLOSE")],
+        ]
+    )
+    try:
+        await bot.send_photo(
+            LOG_GROUP_ID,
+            BANNER_IMG_URL,
+            caption=text,
+            reply_markup=buttons,
+        )
+    except Exception:
+        await bot.send_message(
+            LOG_GROUP_ID,
+            f"[🤖 @{bot.me.username} 🤖] [🔥 TELAH BERHASIL DIAKTIFKAN! 🔥]",
+            reply_markup=buttons,
+        )
+    logger(__name__).info(
+        f"[🤖 @{bot.me.username} 🤖] [🔥 TELAH BERHASIL DIAKTIFKAN! 🔥]"
+    )
+
 
 async def start_bot():
     logger(__name__).info("» Starting Bot ..")
