@@ -15,6 +15,7 @@ from loggers import logger
 from main.commands.livechat import livechat_func
 from main.database_sqlite import groupdb
 from main.utilities import BOT
+from utils.forcejoin import force_join
 
 MODULES_PER_PAGE = 4
 BUTTONS_PER_ROW = 2
