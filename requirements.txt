@@ -1,5 +1,4 @@
 pyrogram
-git+https://github.com/elzahraku/navygram.git
 TgCrypto-pyrofork
 pykeyboard
 fastapi
