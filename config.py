@@ -23,7 +23,7 @@ EFFECT_IDS = {
 API_ID = int(os.environ.get("API_ID", 31281523)) 
 API_HASH = os.environ.get("API_HASH", "2092508e5193a359caf693f47fbcd36c") 
 BOT_TOKEN = os.environ.get( 
-    "BOT_TOKEN", "8653381098:AAFAkYTDKeubMzNy-Nb9J9Ufa-3s1Q9gyNU" 
+    "BOT_TOKEN", "8755057226:AAGjAtx_mjjgut-BoYzOrcWqG9YkFodKI1Y" 
 ) 
 BOT_ID = BOT_TOKEN.split(":")[0] 
 BOT_NAME = os.getenv("BOT_NAME", "Garfield protect") 
@@ -49,7 +49,7 @@ OWNER_IDS = [
 class CBOT: 
     API_ID = int(os.getenv("API_ID", 31281523)) 
     API_HASH = os.getenv("API_HASH", "2092508e5193a359caf693f47fbcd36c") 
-    BOT_TOKEN = os.getenv("BOT_TOKEN", "8653381098:AAFAkYTDKeubMzNy-Nb9J9Ufa-3s1Q9gyNU") 
+    BOT_TOKEN = os.getenv("BOT_TOKEN", "8653381098:AAG1Wl3mt73El5gTaboMwT2dpswU_VDydq4") 
     BOT_NAME = os.getenv("BOT_NAME", "Garfield protect") 
     LOG_FILE_NAME = "ankes" 
     LOG_GROUP_ID = -1003802768398
