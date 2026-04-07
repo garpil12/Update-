@@ -31,7 +31,7 @@ from pyrogram.enums import ChatType
 from pyrogram.errors import (
     ChannelInvalid,
     ChatAdminRequired,
-    ChatSendPhotosForbidden,
+    ChatSendPollForbidden,
     PeerIdInvalid,
     UsernameInvalid,
     UsernameNotOccupied,
