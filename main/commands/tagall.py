@@ -1,7 +1,7 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
 
-from pyrogram.errors import FloodPremiumWait, FloodWait
+from pyrogram.errors import FloodWait
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from config import (
@@ -398,7 +398,7 @@ async def process_tagall_reply(client, message, replied, process):
                         batch_sent=current_process["batch_sent"] + 1,
                         message_ids=[(chat_id, sent_msg.id)],
                     )
-    except (FloodWait, FloodPremiumWait) as e:
+    except (FloodWait) as e:
         update_chat_process(chat_id, status="flood_wait")
         logger(__name__).warning(f"FloodWait in reply mode: {e.value}s")
         await asyncio.sleep(e.value)
@@ -465,7 +465,7 @@ async def process_tagall_text(client, message, process):
                         batch_sent=current_process["batch_sent"] + 1,
                         message_ids=[(chat_id, sent_msg.id)],
                     )
-    except (FloodWait, FloodPremiumWait) as e:
+    except (FloodWait) as e:
         update_chat_process(chat_id, status="flood_wait")
         logger(__name__).warning(f"FloodWait in text mode: {e.value}s")
         await asyncio.sleep(e.value)
@@ -570,7 +570,7 @@ async def send_reply_with_content(client, replied_msg, usertxt):
         await asyncio.sleep(1)
         return sent_message
 
-    except (FloodWait, FloodPremiumWait) as e:
+    except (FloodWait) as e:
         logger(__name__).warning(f"FloodWait in send_reply: {e.value}s")
         await asyncio.sleep(e.value)
         return await send_reply_with_content(client, replied_msg, usertxt)

@@ -1,9 +1,7 @@
 import asyncio
 from typing import Optional
-
 from pyrogram.errors import MessageDeleteForbidden, RPCError
 from pyrogram.types import Message
-
 from loggers import logger
 
 
@@ -16,6 +14,7 @@ async def notification(
     prefix: str = "⚠️ Notification",
 ) -> bool:
     try:
+        # hapus message user (kalau bisa)
         try:
             await message.delete()
         except MessageDeleteForbidden:
@@ -23,17 +22,22 @@ async def notification(
         except RPCError as e:
             logger(__name__).warning(f"Failed delete message: {e}")
 
+        # hapus pesan proses (kalau ada)
         if proses:
             try:
                 await proses.delete()
             except RPCError as e:
                 logger(__name__).warning(f"Failed delete proses: {e}")
 
-        notification_text = f"><b>{prefix}</b>\n\n{text}"
-        notif = await client.send_message(message.chat.id, notification_text)
+        # format text
+        notification_text = f"<b>{prefix}</b>\n\n{text}"
+
+        # ✔ FIX UTAMA: reply ke chat yang sama (bukan send_message spam)
+        notif = await message.reply(notification_text, quote=False)
 
         await asyncio.sleep(duration)
 
+        # hapus notif sementara
         try:
             await notif.delete()
         except RPCError as e:

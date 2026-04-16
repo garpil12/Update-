@@ -1,7 +1,7 @@
 import asyncio
 
 from pyrogram import enums, filters
-from pyrogram.errors import FloodPremiumWait, FloodWait
+from pyrogram.errors import FloodWait
 
 from config import OWNER_IDS
 from main import bot
@@ -73,7 +73,7 @@ class BOT:
         async def wrapper(*args, **kwargs):
             try:
                 return await func(*args, **kwargs)
-            except (FloodWait, FloodPremiumWait) as e:
+            except (FloodWait) as e:
                 await asyncio.sleep(e.value)
                 return await func(*args, **kwargs)
 

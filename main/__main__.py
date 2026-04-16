@@ -1,3 +1,5 @@
+import sys
+import os
 import asyncio
 import sys
 from importlib import import_module
@@ -5,6 +7,7 @@ from importlib import import_module
 from aiorun import run, shutdown_waits_for
 from pyrogram.errors import FloodWait
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config import BANNER_IMG_URL, HELP_COMMANDS, LOG_GROUP_ID
 from loggers import logger

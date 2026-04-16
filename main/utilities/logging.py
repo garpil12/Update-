@@ -1,7 +1,9 @@
+import traceback
 import asyncio
 from datetime import datetime
 from functools import wraps
 from typing import Optional
+
 
 from config import OWNER_IDS
 from loggers import logger
@@ -83,18 +85,32 @@ class ErrorHandler:
         except Exception as e:
             self.logger.critical(f"Error in error handler: {str(e)}")
 
-
 def error_handler(func):
     error_handler_instance = ErrorHandler()
 
     @wraps(func)
-    async def wrapper(client: bot, update: object, *args, **kwargs):
+    async def wrapper(client, update, *args, **kwargs):
         try:
             return await func(client, update, *args, **kwargs)
+
         except Exception as e:
-            await error_handler_instance.handle_error(
-                client, e, update, context=f"Function: {func.__name__}"
-            )
+            err_trace = traceback.format_exc()
+
+            print(f"\n[ERROR] {func.__name__}")
+            print(e)
+            print(err_trace)
+
+            try:
+                await error_handler_instance.handle_error(
+                    client,
+                    e,
+                    update,
+                    context=f"Function: {func.__name__}\n\n{err_trace[-2000:]}"
+                )
+            except Exception as log_err:
+                print(f"[LOG ERROR] {log_err}")
+
+            return None
 
     return wrapper
 
@@ -104,24 +120,47 @@ def timeout_handler(seconds: int):
 
     def decorator(func):
         @wraps(func)
-        async def wrapper(client: bot, update: object, *args, **kwargs):
+        async def wrapper(client, update, *args, **kwargs):
             try:
                 return await asyncio.wait_for(
-                    func(client, update, *args, **kwargs), timeout=seconds
+                    func(client, update, *args, **kwargs),
+                    timeout=seconds
                 )
+
             except asyncio.TimeoutError:
-                error = TimeoutError(f"Operation timed out after {seconds} seconds")
-                await error_handler_instance.handle_error(
-                    client,
-                    error,
-                    update,
-                    context=f"Timeout in {func.__name__}",
-                    notify_user=True,
-                )
+                err = TimeoutError(f"Timeout after {seconds}s")
+
+                print(f"\n[TIMEOUT] {func.__name__}")
+
+                try:
+                    await error_handler_instance.handle_error(
+                        client,
+                        err,
+                        update,
+                        context=f"Timeout in {func.__name__}"
+                    )
+                except Exception as log_err:
+                    print(f"[LOG ERROR] {log_err}")
+
+                return None
+
             except Exception as e:
-                await error_handler_instance.handle_error(
-                    client, e, update, context=f"Function: {func.__name__}"
-                )
+                err_trace = traceback.format_exc()
+
+                print(f"\n[ERROR] {func.__name__}")
+                print(err_trace)
+
+                try:
+                    await error_handler_instance.handle_error(
+                        client,
+                        e,
+                        update,
+                        context=f"Function: {func.__name__}\n\n{err_trace[-2000:]}"
+                    )
+                except Exception as log_err:
+                    print(f"[LOG ERROR] {log_err}")
+
+                return None
 
         return wrapper
 

@@ -117,9 +117,6 @@ class GroupsDB:
     #
 
     async def add_free(self, chat_id: Union[int, str]) -> bool:
-        """
-        Menandai group sebagai FREE (bukan pro, bukan served).
-        """
         await self._ensure_table_full()
         conn = await self.db.connect()
 
@@ -133,15 +130,53 @@ class GroupsDB:
         await conn.commit()
         return True
 
-    #
-    # ──────────────────────────────────────────────────────────────
-    #   PRO SYSTEM
-    # ──────────────────────────────────────────────────────────────
-    #
+# ──────────────────────────────────────────────────────────────
+#   PRO SYSTEM
+# ──────────────────────────────────────────────────────────────
 
-    async def is_pro(self, chat_id: Union[int, str]) -> bool:
-        row = await self.get_group(chat_id)
-        return bool(row and row.get("is_pro", False))
+async def is_pro(self, chat_id: Union[int, str]) -> bool:
+    row = await self.get_group(chat_id)
+    return bool(row and row.get("is_pro", 0))
+
+
+async def add_pro(self, chat_id: Union[int, str], days: int) -> bool:
+    await self._ensure_table_full()
+    conn = await self.db.connect()
+
+    expire_date = datetime.utcnow() + timedelta(days=days)
+    expire_str = expire_date.isoformat()
+
+    await conn.execute(
+        """
+        INSERT INTO groups (chat_id, is_pro, pro_until)
+        VALUES (?, ?, ?)
+        ON CONFLICT(chat_id) DO UPDATE SET
+            is_pro = excluded.is_pro,
+            pro_until = excluded.pro_until
+        """,
+        (str(chat_id), 1, expire_str),
+    )
+
+    await conn.commit()
+    return True
+
+
+async def remove_pro(self, chat_id: Union[int, str]) -> bool:
+    await self._ensure_table_full()
+    conn = await self.db.connect()
+
+    await conn.execute(
+        """
+        UPDATE groups
+        SET is_pro = 0, pro_until = NULL
+        WHERE chat_id = ?
+        """,
+        (str(chat_id),),
+    )
+
+    await conn.commit()
+    return True
+
 
     #
     # ──────────────────────────────────────────────────────────────

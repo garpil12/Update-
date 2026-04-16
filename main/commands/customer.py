@@ -16,51 +16,43 @@ from loggers import logger
 from main.database_sqlite import groupdb
 from main.utilities import BOT, notification
 
-
 async def add_pro_customer_func(client, message):
-    chat_id, days = await client.extract_chat_and_reason(message)
-    if not chat_id:
-        return await message.reply("><b>⚠️ Please give me a group chat ID!</b>")
-    logger(__name__).info(f"Chat ID: {chat_id} Days: {days}")
-    try:
-        days = int(days)
-        if days <= 0:
-            return await message.reply("><b>⚠️ Days must be a positive number!</b>")
-    except (TypeError, ValueError):
-        return await message.reply("><b>⚠️ Days must be a valid integer!</b>")
 
-    proses = await message.reply("><b>Process add <i>Pro Features</i> ..</b>")
+    args = message.text.split()
+
+    # /addprogroup /addprogroup -100xx 30
+    if len(args) < 3:
+        return await message.reply(
+            "⚠️ Format: <code>/addprogroup -100xxxx 30</code>"
+        )
+
+    chat_id = args[1]
+
+    try:
+        days = int(args[2])
+        if days <= 0:
+            return await message.reply("⚠️ Days harus lebih dari 0!")
+    except:
+        return await message.reply("⚠️ Days harus angka!")
+
+    proses = await message.reply("Processing...")
+
     try:
         chat = await client.get_chat(chat_id)
         chat_title = chat.title or str(chat_id)
 
-        added_pro = await groupdb.add_pro(chat_id, days)
-        if added_pro:
-            return await notification(
-                client,
-                message,
-                proses,
-                f"><b>✅ Successfully added {chat_title} to pro list for {days} days</b>",
-                3,
+        added = await groupdb.add_pro(chat_id, days)
+
+        if added:
+            return await proses.edit(
+                f"✅ {chat_title} berhasil jadi PRO {days} hari"
             )
         else:
-            return await notification(
-                client,
-                message,
-                proses,
-                f"><b>❌ Failed to add {chat_title} to pro list</b>",
-                3,
+            return await proses.edit(
+                "❌ Gagal menambahkan ke PRO"
             )
-
     except Exception as e:
-        return await notification(
-            client,
-            message,
-            proses,
-            f"><b>⚠️ Error occurred:</b>\n\n<pre><code>{e}</code></pre>",
-            5,
-        )
-
+        return await proses.edit(f"Error:\n<pre>{e}</pre>")
 
 async def add_free_customer_func(client, message):
     chat_id, _ = await client.extract_chat_and_reason(message)
@@ -274,4 +266,3 @@ async def view_link_callback(client, callback_query):
         await callback_query.answer(f"Group Link: {group_link}", show_alert=True)
     except Exception as e:
         await callback_query.answer(f"Error fetching link: {str(e)}", show_alert=True)
-
