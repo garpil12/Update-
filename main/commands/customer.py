@@ -88,28 +88,38 @@ async def add_free_customer_func(client, message):
 
 async def remove_pro_customer_func(client, message):
     chat_id, _ = await client.extract_chat_and_reason(message)
+
     if not chat_id:
-        return await message.reply("><b>⚠️ Please give me a group chat ID!</b>")
-    proses = await message.reply("><b>Process remove <i>Pro Features</i> ..</b>")
+        return await message.reply(
+            "><b>⚠️ Please give me a group chat ID!</b>"
+        )
+
+    proses = await message.reply(
+        "><b>Processing request...</b>"
+    )
+
     try:
         chat = await client.get_chat(chat_id)
         chat_title = chat.title
-        removed_pro = await groupdb.remove_pro(chat_id)
-        if removed_pro:
+
+        current = await groupdb.get_group(chat_id)
+
+        if not current:
             return await notification(
                 client,
                 message,
                 proses,
-                f"><b>Successfully removed pro status from {chat_title}</b>",
-                5,
+                f"><b>Group not found in database</b>",
             )
-        else:
-            return await notification(
-                client,
-                message,
-                proses,
-                f"><b>Failed to remove pro status from {chat_title}</b>",
-            )
+
+        return await notification(
+            client,
+            message,
+            proses,
+            f"><b>{chat_title} is currently PRO = {current['is_pro']}</b>",
+            5,
+        )
+
     except Exception as e:
         return await notification(
             client,

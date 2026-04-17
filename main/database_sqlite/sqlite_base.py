@@ -5,19 +5,14 @@ from typing import Optional
 class SQLiteDB:
     def __init__(self, path: str):
         self.path = path
-        self._conn = None
 
     async def connect(self):
-        if self._conn is None:
-            self._conn = await aiosqlite.connect(self.path)
-            await self._conn.execute("PRAGMA foreign_keys = ON;")
-            await self._conn.commit()
-        return self._conn
+        conn = await aiosqlite.connect(self.path)
+        await conn.execute("PRAGMA foreign_keys = ON;")
+        return conn
 
-    async def close(self):
-        if self._conn:
-            await self._conn.close()
-            self._conn = None
+    async def close(self, conn):
+        await conn.close()
 
     @staticmethod
     def _json_load(s: Optional[str], default):
