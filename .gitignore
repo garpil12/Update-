@@ -1,22 +1,20 @@
 __pycache__/
-*.__pycache__
-dev/
+*.pyc
+.env
+config.py
 
+dev/
 .cache/
 log.txt
 cache/
 downloads/
-
 *.log
 *.tmp
 *.db
 *.pid
-*env
-*output*
 
-*session*
-*session-journal*
+*.session
+*.session-journal
 
 .DS_Store
-
 raw_files/
