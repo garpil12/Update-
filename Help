@@ -1,0 +1,58 @@
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup
+from telegram.ext import CommandHandler
+
+# ================= MENU COMMAND =================
+
+def menu_cmd(update, context):
+    text = """
+╭━━━━━━━━━━━━━━━━━━━━━━━╮
+   ⚡ 𝗛𝗘𝗟𝗣 & 𝗙𝗜𝗧𝗨𝗥 𝗕𝗢𝗧 ⚡
+╰━━━━━━━━━━━━━━━━━━━━━━━╯
+
+👋 Selamat datang di bot autotagall!
+
+Berikut penjelasan & kegunaan bot ini 👇
+
+━━━━━━━━━━━━━━━━━━━━━━━
+🤖 BOT AUTO SYSTEM ACTIVE
+
+⚡ BOT INI AUTOTAGALL PARTNER
+➜ Kamu cukup /start bot
+➜ Tunggu proses loading install system
+➜ anda cukup kirim kata katanya saja, ini sistem otomatis
+➜ Lalu berjalan di group
+
+🔥 FITUR AUTO TAGALL:
+• Ngetag semua member otomatis
+• Jalan selama 5 menit
+• Auto clear / reset setelah selesai
+• Bisa dijalankan ulang kapan saja
+
+⚠️ CATATAN PARTNER:
+• Jika partner belum terdaftar, silakan ajukan request
+• Harap konfirmasi jika ada pergantian link group!!
+• Bot hanya untuk menditeksi link group, bukan akun pribadi!! 
+• kalau eror botnya anda silahkan ke live chat !!
+• jika ada pergantian link, tidak konfirmasi langsung, 
+  dan bot merespon dengan link ada tidak terdaftar itu bukan kesalah kami!!
+
+
+━━━━━━━━━━━━━━━━━━━━━━━
+
+💡 Gunakan bot dengan bijak!
+"""
+
+    keyboard = [
+        [InlineKeyboardButton("🛍️ MY STORE", url="https://t.me/storegarf")]
+    ]
+
+    update.message.reply_photo(
+        photo="https://i.ibb.co/rf5pNpck/file-00000000d14c71fa9909f192b1de2818.png",
+        caption=text,
+        reply_markup=InlineKeyboardMarkup(keyboard)
+    )
+
+# ================= REGISTER =================
+
+def register_menu(dp):
+    dp.add_handler(CommandHandler("menu", menu_cmd))
